@@ -13,7 +13,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
   `homeassistant` ist dieselbe Mindestversion. Ändert sich eins, ziehen beide im selben Commit mit.
 - Python 3.14, `uv` baut eine Wegwerf-Umgebung. `pytest.ini` braucht `-p no:respx`.
 - Die Aktionen der Tests sind Testdienste (`test.on`, `test.off`, `test.expire`), es wird nichts Echtes geschaltet.
-- Stand 2026-12-19: 63 grün (HA 2026.12.2).
+- Stand 2026-12-19: 65 grün (HA 2026.12.2).
 - `hassfest` lokal (Beleg 2026-12-19: „Invalid integrations: 0“), Core-Skripte im Tag der Testversion:
 
   ```bash

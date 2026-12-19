@@ -110,10 +110,13 @@ class ConfirmSwitch(SwitchEntity):
 
     # --- lifecycle
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        # defining this hook makes Home Assistant rename in place; without it, it removes and re-adds this same
+        # object, and _removed would stay set (deprecated path, gone in 2027.11)
+        super().async_entity_id_changed(old_entity_id)
+
     async def async_added_to_hass(self) -> None:
-        # renaming the entity ID removes and re-adds this same object, so start clean
-        self._removed = self._resumed = False
-        self._scripts = {}
         stored = await self._store.async_load() or {}
         self._state = stored.get("state", STATE_OFF)
         self._ends_at = _time(stored.get("ends_at"))

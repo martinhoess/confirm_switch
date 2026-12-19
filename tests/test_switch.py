@@ -213,3 +213,29 @@ async def test_switch_works_after_renaming_its_entity_id(hass: HomeAssistant, ca
     assert hass.states.get("switch.renamed").state == "on"
     assert hass.states.get("switch.renamed").attributes["ends_at"] is not None
     assert len(calls["on"]) == 1
+
+
+async def test_renaming_while_on_keeps_the_run_time(
+    hass: HomeAssistant, calls, reasons, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_switch(hass)
+    await switch(hass, "turn_on")
+    er.async_get(hass).async_update_entity(ENTITY, new_entity_id="switch.renamed")
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.renamed").state == "on"
+    freezer.tick(timedelta(minutes=20))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.renamed").state == "off"
+    assert reasons == ["expired"] and len(calls["expire"]) == 1
+
+
+async def test_renaming_while_waiting_keeps_the_trigger(hass: HomeAssistant, reasons) -> None:
+    await setup_switch(hass, **BY_TRIGGER)
+    await switch(hass, "turn_on")
+    er.async_get(hass).async_update_entity(ENTITY, new_entity_id="switch.renamed")
+    await hass.async_block_till_done()
+    hass.bus.async_fire("test_status", {"status": "delivered"})
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.renamed").attributes["waiting"] is False
+    assert reasons == ["confirmed"]
