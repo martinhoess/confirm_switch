@@ -206,6 +206,9 @@ async def test_deadline_passed_and_template_failing_at_start_stays_off(hass: Hom
     stored = {**OFF, "state": "waiting", "confirm_until": _iso(-timedelta(minutes=1)), "template": failing,
               "template_true": False}
     await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)  # e.g. the options changed, template still failing
+    await hass.async_block_till_done()
     hass.states.async_set("input_number.level", "9")
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY).state == "off"

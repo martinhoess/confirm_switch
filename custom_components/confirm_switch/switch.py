@@ -148,7 +148,9 @@ class ConfirmSwitch(SwitchEntity):
         now = dt_util.utcnow()
         expired = self._state == STATE_ON and self._ends_at is not None and self._ends_at <= now
         if expired:
-            # the run time ended while Home Assistant was down; it stays off, the template does not switch it on again
+            # the run time ended while Home Assistant was down; it stays off, the template does not switch it on again.
+            # The old value is used up before saving, so that a reload does not bring it back.
+            self._stored_template_true = None
             await self._expired(now)
         if (
             not expired
@@ -161,7 +163,7 @@ class ConfirmSwitch(SwitchEntity):
             await self._follow_template(bool(self._template_true))
         if self._state == STATE_WAITING:
             if self._confirm_until is None or self._confirm_until <= now:
-                expired = True
+                self._stored_template_true = None  # used up, as for the run time above
                 await self._not_confirmed()
             else:
                 await self._start_waiting()
@@ -169,9 +171,6 @@ class ConfirmSwitch(SwitchEntity):
                     await self._confirmed(None)
         elif self._state == STATE_ON and self._ends_at is not None:
             self._schedule_end()
-        if expired:
-            # switched because of the downtime: the old value must not switch it again once the template renders
-            self._stored_template_true = None
         if (
             self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
             and self._template_true is not None
