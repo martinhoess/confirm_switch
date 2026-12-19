@@ -221,3 +221,16 @@ async def test_store_keeps_template_value_until_it_renders(hass: HomeAssistant, 
     await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
     await switch(hass, "turn_off")
     assert _stored(hass_storage, hass.config_entries.async_entries(DOMAIN)[0])["template_true"] is True
+
+
+async def test_run_time_ended_and_template_failing_at_start_stays_off(hass: HomeAssistant, hass_storage, reasons) -> None:
+    failing = "{{ states('input_number.level') | float > 5 }}"
+    stored = {**OFF, "state": "on", "ends_at": _iso(-timedelta(minutes=5)), "template": failing, "template_true": False}
+    await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.states.async_set("input_number.level", "9")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["expired"]
