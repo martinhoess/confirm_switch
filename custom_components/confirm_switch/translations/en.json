@@ -1,0 +1,121 @@
+{
+  "title": "Confirm Switch",
+  "config": {
+    "step": {
+      "user": {
+        "title": "New confirm switch",
+        "description": "A virtual switch that runs actions, can wait for a confirmation and runs out after a time.",
+        "data": {
+          "name": "Name",
+          "run_minutes": "Run time",
+          "lock_seconds": "Lock time",
+          "on_action": "Action when switched on",
+          "off_action": "Action when switched off",
+          "expire_action": "Action when the run time ends",
+          "icon_on": "Icon on",
+          "icon_off": "Icon off",
+          "icon_waiting": "Icon while waiting",
+          "confirm": "Confirmation"
+        },
+        "data_description": {
+          "name": "Name of the switch and its entity.",
+          "run_minutes": "Minutes until it switches off by itself; 0 keeps it on until switched off.",
+          "lock_seconds": "Seconds after each switching in which every press is ignored; 0 for none.",
+          "on_action": "Runs when the switch is turned on. If it fails, the switch goes back to off.",
+          "off_action": "Runs whenever the switch is turned off, by anyone.",
+          "expire_action": "Runs instead when the run time ends.",
+          "icon_waiting": "Shown while the switch waits for its confirmation.",
+          "confirm": "After switching on, wait for a trigger or a template before the switch counts as on."
+        }
+      },
+      "confirm": {
+        "title": "Confirmation",
+        "description": "What confirms that switching on worked, and how long to wait for it.",
+        "data": {
+          "confirm_trigger": "Confirmed by trigger",
+          "confirm_template": "Confirmed by template",
+          "confirm_minutes": "Wait for confirmation"
+        },
+        "data_description": {
+          "confirm_trigger": "Like the trigger of an automation, e.g. an event that reports delivery.",
+          "confirm_template": "True means on. It also keeps the switch in step afterwards: false turns it off, true turns it on, without actions.",
+          "confirm_minutes": "Without confirmation in this time the switch goes back to off, without actions."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Enter a name.",
+      "invalid_action": "Home Assistant does not accept this action.",
+      "invalid_trigger": "Home Assistant does not accept this trigger.",
+      "minutes_required": "Enter a time of at least one minute."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Confirm switch",
+        "data": {
+          "run_minutes": "Run time",
+          "lock_seconds": "Lock time",
+          "on_action": "Action when switched on",
+          "off_action": "Action when switched off",
+          "expire_action": "Action when the run time ends",
+          "icon_on": "Icon on",
+          "icon_off": "Icon off",
+          "icon_waiting": "Icon while waiting",
+          "confirm": "Confirmation"
+        },
+        "data_description": {
+          "run_minutes": "Minutes until it switches off by itself; 0 keeps it on until switched off.",
+          "lock_seconds": "Seconds after each switching in which every press is ignored; 0 for none.",
+          "on_action": "Runs when the switch is turned on. If it fails, the switch goes back to off.",
+          "off_action": "Runs whenever the switch is turned off, by anyone.",
+          "expire_action": "Runs instead when the run time ends.",
+          "icon_waiting": "Shown while the switch waits for its confirmation.",
+          "confirm": "After switching on, wait for a trigger or a template before the switch counts as on."
+        }
+      },
+      "confirm": {
+        "title": "Confirmation",
+        "description": "What confirms that switching on worked, and how long to wait for it.",
+        "data": {
+          "confirm_trigger": "Confirmed by trigger",
+          "confirm_template": "Confirmed by template",
+          "confirm_minutes": "Wait for confirmation"
+        },
+        "data_description": {
+          "confirm_trigger": "Like the trigger of an automation, e.g. an event that reports delivery.",
+          "confirm_template": "True means on. It also keeps the switch in step afterwards: false turns it off, true turns it on, without actions.",
+          "confirm_minutes": "Without confirmation in this time the switch goes back to off, without actions."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Enter a name.",
+      "invalid_action": "Home Assistant does not accept this action.",
+      "invalid_trigger": "Home Assistant does not accept this trigger.",
+      "minutes_required": "Enter a time of at least one minute."
+    }
+  },
+  "selector": {
+    "confirm": {
+      "options": {
+        "none": "None",
+        "trigger": "Trigger",
+        "template": "Template"
+      }
+    },
+    "reason": {
+      "options": {
+        "confirmed": "confirmed",
+        "not_confirmed": "switched back, no confirmation in time",
+        "expired": "run time ended",
+        "on_action_failed": "switched back, action on switching on failed",
+        "ignored_lock": "press ignored, lock time",
+        "ignored_waiting": "press ignored, waiting for confirmation",
+        "followed_on": "switched on by its template",
+        "followed_off": "switched off by its template"
+      }
+    }
+  }
+}

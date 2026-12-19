@@ -1,0 +1,121 @@
+{
+  "title": "Confirm Switch",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Neuer Bestätigungsschalter",
+        "description": "Ein virtueller Schalter, der Aktionen auslöst, auf eine Bestätigung warten kann und nach einer Zeit von selbst ausgeht.",
+        "data": {
+          "name": "Name",
+          "run_minutes": "Laufzeit",
+          "lock_seconds": "Sperrzeit",
+          "on_action": "Aktion beim Einschalten",
+          "off_action": "Aktion beim Ausschalten",
+          "expire_action": "Aktion bei Ablauf",
+          "icon_on": "Symbol an",
+          "icon_off": "Symbol aus",
+          "icon_waiting": "Symbol beim Warten",
+          "confirm": "Bestätigung"
+        },
+        "data_description": {
+          "name": "Name des Schalters und seiner Entität.",
+          "run_minutes": "Minuten, bis er von selbst ausgeht; 0 lässt ihn an, bis jemand ausschaltet.",
+          "lock_seconds": "Sekunden nach jedem Schalten, in denen jeder Druck ignoriert wird; 0 für keine.",
+          "on_action": "Läuft beim Einschalten. Schlägt sie fehl, geht der Schalter zurück auf aus.",
+          "off_action": "Läuft bei jedem Ausschalten, egal durch wen.",
+          "expire_action": "Läuft stattdessen, wenn die Laufzeit endet.",
+          "icon_waiting": "Wird gezeigt, solange der Schalter auf seine Bestätigung wartet.",
+          "confirm": "Nach dem Einschalten auf einen Auslöser oder ein Template warten, bevor der Schalter als an gilt."
+        }
+      },
+      "confirm": {
+        "title": "Bestätigung",
+        "description": "Was bestätigt, dass das Einschalten gewirkt hat, und wie lange darauf gewartet wird.",
+        "data": {
+          "confirm_trigger": "Bestätigt durch Auslöser",
+          "confirm_template": "Bestätigt durch Template",
+          "confirm_minutes": "Auf Bestätigung warten"
+        },
+        "data_description": {
+          "confirm_trigger": "Wie der Auslöser einer Automation, z. B. ein Ereignis, das die Zustellung meldet.",
+          "confirm_template": "Wahr heißt an. Es führt den Schalter auch danach: falsch schaltet ihn aus, wahr ein, jeweils ohne Aktion.",
+          "confirm_minutes": "Kommt in dieser Zeit keine Bestätigung, geht der Schalter ohne Aktion zurück auf aus."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Bitte einen Namen eingeben.",
+      "invalid_action": "Home Assistant nimmt diese Aktion nicht an.",
+      "invalid_trigger": "Home Assistant nimmt diesen Auslöser nicht an.",
+      "minutes_required": "Bitte mindestens eine Minute eingeben."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bestätigungsschalter",
+        "data": {
+          "run_minutes": "Laufzeit",
+          "lock_seconds": "Sperrzeit",
+          "on_action": "Aktion beim Einschalten",
+          "off_action": "Aktion beim Ausschalten",
+          "expire_action": "Aktion bei Ablauf",
+          "icon_on": "Symbol an",
+          "icon_off": "Symbol aus",
+          "icon_waiting": "Symbol beim Warten",
+          "confirm": "Bestätigung"
+        },
+        "data_description": {
+          "run_minutes": "Minuten, bis er von selbst ausgeht; 0 lässt ihn an, bis jemand ausschaltet.",
+          "lock_seconds": "Sekunden nach jedem Schalten, in denen jeder Druck ignoriert wird; 0 für keine.",
+          "on_action": "Läuft beim Einschalten. Schlägt sie fehl, geht der Schalter zurück auf aus.",
+          "off_action": "Läuft bei jedem Ausschalten, egal durch wen.",
+          "expire_action": "Läuft stattdessen, wenn die Laufzeit endet.",
+          "icon_waiting": "Wird gezeigt, solange der Schalter auf seine Bestätigung wartet.",
+          "confirm": "Nach dem Einschalten auf einen Auslöser oder ein Template warten, bevor der Schalter als an gilt."
+        }
+      },
+      "confirm": {
+        "title": "Bestätigung",
+        "description": "Was bestätigt, dass das Einschalten gewirkt hat, und wie lange darauf gewartet wird.",
+        "data": {
+          "confirm_trigger": "Bestätigt durch Auslöser",
+          "confirm_template": "Bestätigt durch Template",
+          "confirm_minutes": "Auf Bestätigung warten"
+        },
+        "data_description": {
+          "confirm_trigger": "Wie der Auslöser einer Automation, z. B. ein Ereignis, das die Zustellung meldet.",
+          "confirm_template": "Wahr heißt an. Es führt den Schalter auch danach: falsch schaltet ihn aus, wahr ein, jeweils ohne Aktion.",
+          "confirm_minutes": "Kommt in dieser Zeit keine Bestätigung, geht der Schalter ohne Aktion zurück auf aus."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Bitte einen Namen eingeben.",
+      "invalid_action": "Home Assistant nimmt diese Aktion nicht an.",
+      "invalid_trigger": "Home Assistant nimmt diesen Auslöser nicht an.",
+      "minutes_required": "Bitte mindestens eine Minute eingeben."
+    }
+  },
+  "selector": {
+    "confirm": {
+      "options": {
+        "none": "Keine",
+        "trigger": "Auslöser",
+        "template": "Template"
+      }
+    },
+    "reason": {
+      "options": {
+        "confirmed": "bestätigt",
+        "not_confirmed": "zurück ohne Bestätigung",
+        "expired": "Laufzeit abgelaufen",
+        "on_action_failed": "zurück, Aktion beim Einschalten fehlgeschlagen",
+        "ignored_lock": "Druck ignoriert, Sperrzeit",
+        "ignored_waiting": "Druck ignoriert, wartet auf Bestätigung",
+        "followed_on": "eingeschaltet durch das Template",
+        "followed_off": "ausgeschaltet durch das Template"
+      }
+    }
+  }
+}

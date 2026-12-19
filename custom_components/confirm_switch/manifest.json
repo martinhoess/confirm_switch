@@ -1,0 +1,15 @@
+{
+  "domain": "confirm_switch",
+  "name": "Confirm Switch",
+  "codeowners": [
+    "@martinhoess"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/martinhoess/confirm_switch",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/martinhoess/confirm_switch/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,112 @@
+"""Spec switch-control: switching, actions, lock time, run time, attributes, icons."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from freezegun.api import FrozenDateTimeFactory
+from pytest_homeassistant.common import async_fire_time_changed
+
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .conftest import ENTITY, failing_service, setup_switch, switch
+
+
+async def test_turn_on_runs_on_action_once(hass: HomeAssistant, calls) -> None:
+    await setup_switch(hass)
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "on"
+    assert len(calls["on"]) == 1
+    await switch(hass, "turn_on")
+    assert len(calls["on"]) == 1
+
+
+async def test_on_action_gets_the_callers_context(hass: HomeAssistant, calls) -> None:
+    await setup_switch(hass)
+    context = Context()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": ENTITY}, blocking=True, context=context)
+    await hass.async_block_till_done()
+    assert calls["on"][0].context.id == context.id
+
+
+async def test_failing_on_action_switches_back(hass: HomeAssistant, calls, reasons) -> None:
+    failing_service(hass)
+    await setup_switch(hass, on_action=[{"action": "test.fail"}])
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "off"
+    assert calls["off"] == []
+    assert reasons == ["on_action_failed"]
+
+
+async def test_turn_off_runs_off_action(hass: HomeAssistant, calls) -> None:
+    await setup_switch(hass)
+    await switch(hass, "turn_on")
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "off"
+    assert len(calls["off"]) == 1
+    await switch(hass, "turn_off")
+    assert len(calls["off"]) == 1
+
+
+async def test_lock_time_ignores_second_press(
+    hass: HomeAssistant, calls, reasons, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_switch(hass, lock_seconds=3)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "on"
+    assert calls["off"] == []
+    assert reasons == ["ignored_lock"]
+    freezer.tick(timedelta(seconds=3))
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "off"
+    assert len(calls["off"]) == 1
+
+
+async def test_run_time_ends_with_expire_action(
+    hass: HomeAssistant, calls, reasons, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_switch(hass)
+    start = dt_util.utcnow()
+    await switch(hass, "turn_on")
+    state = hass.states.get(ENTITY)
+    assert state.attributes["ends_at"] == (start + timedelta(minutes=20)).isoformat()
+    assert state.attributes["waiting"] is False
+    assert state.attributes["confirm_until"] is None
+    freezer.tick(timedelta(minutes=20))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"
+    assert len(calls["expire"]) == 1
+    assert calls["off"] == []
+    assert reasons == ["expired"]
+
+
+async def test_run_time_zero_stays_on(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    await setup_switch(hass, run_minutes=0)
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).attributes["ends_at"] is None
+    freezer.tick(timedelta(days=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "on"
+
+
+async def test_without_actions(hass: HomeAssistant) -> None:
+    await setup_switch(hass, on_action=None, off_action=None, expire_action=None)
+    await switch(hass, "turn_on")
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "off"
+
+
+async def test_icon_follows_state(hass: HomeAssistant) -> None:
+    await setup_switch(hass, confirm="trigger", confirm_trigger=[{"trigger": "event", "event_type": "x"}],
+                       confirm_minutes=5)
+    assert hass.states.get(ENTITY).attributes["icon"] == "mdi:play-circle"
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).attributes["icon"] == "mdi:timer-sand"
+    hass.bus.async_fire("x")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).attributes["icon"] == "mdi:pause-circle"
