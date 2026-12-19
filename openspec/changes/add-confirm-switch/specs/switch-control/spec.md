@@ -111,6 +111,12 @@ er ohne Aktion ausgehen. Sonst SHALL er mit der Restzeit weiterlaufen bzw. weite
 - **THEN** geht er mit Ablauf-Aktion aus, und das Logbuch nennt „abgelaufen“
 - **AND** Beleg: pytest `tests/test_restore.py`
 
+#### Scenario: Laufzeit abgelaufen und Template wahr geworden
+- **WHEN** der Schalter mit Template-Bestätigung an war, seine Laufzeit im Stillstand endete und das Template vor dem
+  Neustart falsch, nach dem Start wahr ist
+- **THEN** geht er mit Ablauf-Aktion aus und bleibt aus
+- **AND** Beleg: pytest `tests/test_restore.py`
+
 ### Requirement: Logbuch mit Grund
 Ein- und Ausschalten SHALL als normaler Zustandswechsel im Logbuch stehen. Zusätzlich SHALL die Integration mit Grund
 ins Logbuch schreiben: bestätigt, abgelaufen, zurück ohne Bestätigung, Ein-Aktion fehlgeschlagen, ignoriert (Sperrzeit

@@ -167,3 +167,7 @@ async def test_options_new_template_keeps_a_running_switch(hass: HomeAssistant) 
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY).state == "on"
+    hass.states.async_set("input_boolean.other", "on")
+    hass.states.async_set("input_boolean.other", "off")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"

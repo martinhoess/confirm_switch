@@ -181,3 +181,21 @@ async def test_store_keeps_deadline_and_template_value(hass: HomeAssistant, hass
     hass.states.async_set("input_boolean.outside", "off")  # off and template false: no change, only the value
     await hass.async_block_till_done()
     assert _stored(hass_storage, other)["template_true"] is False
+
+
+async def test_template_failing_at_start_compares_its_first_value(hass: HomeAssistant, hass_storage, reasons) -> None:
+    failing = "{{ states('input_number.level') | float > 5 }}"  # fails while the source is unknown
+    stored = {**OFF, "state": "on", "ends_at": _iso(timedelta(minutes=15)), "template": failing, "template_true": True}
+    await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
+    assert hass.states.get(ENTITY).state == "on"
+    hass.states.async_set("input_number.level", "1")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["followed_off"]
+
+
+async def test_run_time_ended_and_template_true_stays_off(hass: HomeAssistant, hass_storage, calls, reasons) -> None:
+    stored = {**OFF, "state": "on", "ends_at": _iso(-timedelta(minutes=5)), "template_true": False}
+    await _start_with_source(hass, hass_storage, stored, "on")
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["expired"]

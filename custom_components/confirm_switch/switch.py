@@ -146,10 +146,13 @@ class ConfirmSwitch(SwitchEntity):
     async def _resume(self, _hass: HomeAssistant) -> None:
         self._resumed = True
         now = dt_util.utcnow()
-        if self._state == STATE_ON and self._ends_at is not None and self._ends_at <= now:
-            # the run time ended while Home Assistant was down; its action comes before any template follow
+        expired = self._state == STATE_ON and self._ends_at is not None and self._ends_at <= now
+        if expired:
+            # the run time ended while Home Assistant was down; it stays off, the template does not switch it on again
             await self._expired(now)
         if (
+            not expired
+            and
             self._state != STATE_WAITING
             and self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
             and None not in (self._stored_template_true, self._template_true)
@@ -166,7 +169,11 @@ class ConfirmSwitch(SwitchEntity):
                     await self._confirmed(None)
         elif self._state == STATE_ON and self._ends_at is not None:
             self._schedule_end()
-        if self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE and self._stored_template_true != self._template_true:
+        if (
+            self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
+            and self._template_true is not None
+            and self._stored_template_true != self._template_true
+        ):
             await self._save()  # the baseline for the next restart, also when nothing changed
 
     # --- services
@@ -332,6 +339,9 @@ class ConfirmSwitch(SwitchEntity):
             # entities still load during start (also while starting); _resume compares with the value stored
             # before the restart
             return
+        if before is None:
+            # first valid result after the start, e.g. the template failed while its source loaded
+            before = self._stored_template_true
         if before is None or before == now_true:
             # first result only sets the baseline; only changes count
             if now_true and self._state == STATE_WAITING:
