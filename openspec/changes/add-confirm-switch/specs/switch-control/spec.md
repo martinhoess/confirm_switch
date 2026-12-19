@@ -55,6 +55,12 @@ durch das Template. Die Bestätigung ist kein solcher Wechsel.
 - **THEN** bleibt der Schalter aus, und die Ein-Aktion läuft nicht
 - **AND** Beleg: pytest `tests/test_switch.py`
 
+#### Scenario: Druck nach dem Rücksprung
+- **WHEN** die Sperrzeit 3 s beträgt, die Ein-Aktion 5 s dauert und dann mit einem Fehler endet, und 1 s nach dem
+  Rücksprung ein `turn_on` kommt
+- **THEN** bleibt der Schalter aus, und das Logbuch nennt „ignoriert, Sperrzeit“
+- **AND** Beleg: pytest `tests/test_switch.py`
+
 #### Scenario: Nach der Sperrzeit
 - **WHEN** die Sperrzeit 3 s beträgt und 4 s nach dem Einschalten ein `turn_off` kommt
 - **THEN** geht der Schalter aus, und die Aus-Aktion läuft
@@ -97,6 +103,12 @@ er ohne Aktion ausgehen. Sonst SHALL er mit der Restzeit weiterlaufen bzw. weite
 #### Scenario: Laufzeit im Stillstand abgelaufen
 - **WHEN** das Ende der Laufzeit in die Zeit fällt, in der Home Assistant aus war
 - **THEN** geht der Schalter gleich nach dem Start aus, und die Ablauf-Aktion läuft einmal
+- **AND** Beleg: pytest `tests/test_restore.py`
+
+#### Scenario: Laufzeit abgelaufen und Template falsch geworden
+- **WHEN** der Schalter mit Template-Bestätigung an war, seine Laufzeit im Stillstand endete und das Template nach dem
+  Start falsch ist
+- **THEN** geht er mit Ablauf-Aktion aus, und das Logbuch nennt „abgelaufen“
 - **AND** Beleg: pytest `tests/test_restore.py`
 
 ### Requirement: Logbuch mit Grund

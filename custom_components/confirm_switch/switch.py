@@ -84,6 +84,7 @@ class ConfirmSwitch(SwitchEntity):
         self._template_true: bool | None = None
         self._stored_template_true: bool | None = None
         self._removed = False
+        self._resumed = False
 
     # --- state shown to Home Assistant
 
@@ -141,7 +142,11 @@ class ConfirmSwitch(SwitchEntity):
         self._cancel_waiting()
 
     async def _resume(self, _hass: HomeAssistant) -> None:
+        self._resumed = True
         now = dt_util.utcnow()
+        if self._state == STATE_ON and self._ends_at is not None and self._ends_at <= now:
+            # the run time ended while Home Assistant was down; its action comes before any template follow
+            await self._expired(now)
         if (
             self._state != STATE_WAITING
             and self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
@@ -158,10 +163,7 @@ class ConfirmSwitch(SwitchEntity):
                 if self._template_true:
                     await self._confirmed(None)
         elif self._state == STATE_ON and self._ends_at is not None:
-            if self._ends_at <= now:
-                await self._expired(now)
-            else:
-                self._schedule_end()
+            self._schedule_end()
 
     # --- services
 
@@ -190,6 +192,7 @@ class ConfirmSwitch(SwitchEntity):
             self._cancel_waiting()
             self._state = STATE_OFF
             self._ends_at = self._confirm_until = None
+            self._switched_at = dt_util.utcnow()
             await self._save()
             self._fire("on_action_failed", context, error=str(err))
             return
@@ -271,9 +274,14 @@ class ConfirmSwitch(SwitchEntity):
             triggers = await async_validate_trigger_config(self.hass, cv.TRIGGER_SCHEMA(self._opt[CONF_CONFIRM_TRIGGER]))
             if self._removed or self._state != STATE_WAITING:
                 return
-            self._unsub_trigger = await async_initialize_triggers(
+            unsub = await async_initialize_triggers(
                 self.hass, triggers, self._triggered, DOMAIN, self.entity_id, _LOGGER.log,
             )
+            if self._removed or self._state != STATE_WAITING:
+                if unsub:
+                    unsub()
+                return
+            self._unsub_trigger = unsub
 
     def _cancel_waiting(self) -> None:
         for unsub in (self._unsub_deadline, self._unsub_trigger):
@@ -316,12 +324,13 @@ class ConfirmSwitch(SwitchEntity):
             return
         now_true = result_as_boolean(result)
         before, self._template_true = self._template_true, now_true
-        if not self.hass.is_running:
-            # entities still load during start; _resume compares with the value stored before the restart
+        if not self._resumed:
+            # entities still load during start (also while starting); _resume compares with the value stored
+            # before the restart
             return
         if before is None or before == now_true:
             # first result only sets the baseline; only changes count
-            if now_true and self._state == STATE_WAITING and self.hass.is_running:
+            if now_true and self._state == STATE_WAITING:
                 self.hass.async_create_task(self._confirmed(None))
             return
         self.hass.async_create_task(self._follow_template(now_true))
@@ -364,6 +373,8 @@ class ConfirmSwitch(SwitchEntity):
         })
 
     def _fire(self, reason: str, context: Context | None, **extra: str) -> None:
+        if self._removed:
+            return
         self.hass.bus.async_fire(
             EVENT_CHANGED, {"entity_id": self.entity_id, "reason": reason, **extra}, context=context,
         )

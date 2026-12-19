@@ -15,16 +15,16 @@
 ## 3. Schalten (Spec `switch-control`)
 
 - [x] 3.1 Schalter-Entität mit Zustand aus/wartet/an, Ein-Aktion mit Kontext, Rücksprung bei Fehler der Ein-Aktion, Aus-Aktion bei jedem `turn_off`; belegt mit `tests/test_switch.py` (Szenarien „Einschalten“, „Zweites Einschalten“, „Aktion wirft Fehler“, „Ausschalten durch eine Automation“)
-- [x] 3.2 Sperrzeit; belegt mit `tests/test_switch.py` (Szenarien „Doppeldruck“, „Nach der Sperrzeit“)
+- [x] 3.2 Sperrzeit; belegt mit `tests/test_switch.py` (Szenarien „Doppeldruck“, „Druck kurz nach dem Ablauf“, „Druck nach dem Rücksprung“, „Nach der Sperrzeit“)
 - [x] 3.3 Laufzeit, Ablauf mit Ablauf-Aktion, Attribute `waiting`, `ends_at`, `confirm_until`, Symbol je Zustand; belegt mit `tests/test_switch.py` (Szenarien „Ablauf“, „Ende sichtbar“, „Symbol beim Warten“)
-- [x] 3.4 Speichern in `Store` bei jedem Wechsel und Wiederherstellen nach dem Start samt Nachholen eines verpassten Ablaufs; belegt mit `tests/test_restore.py` (Szenarien „Neustart mitten in der Laufzeit“, „Laufzeit im Stillstand abgelaufen“)
+- [x] 3.4 Speichern in `Store` bei jedem Wechsel und Wiederherstellen nach dem Start samt Nachholen eines verpassten Ablaufs; belegt mit `tests/test_restore.py` (Szenarien „Neustart mitten in der Laufzeit“, „Laufzeit im Stillstand abgelaufen“, „Laufzeit abgelaufen und Template falsch geworden“)
 - [x] 3.5 Ereignis `confirm_switch_changed` und `logbook.py` mit übersetztem Grund; Entfernen des Eintrags räumt Timer, Listener und `Store` auf; belegt mit `tests/test_logbook.py` und `tests/test_init.py` (Szenarien „Rücksprung im Logbuch“, „Schalter löschen“)
 
 ## 4. Bestätigung (Spec `switch-confirmation`)
 
 - [x] 4.1 Bestätigung per Auslöser, angemeldet nur in der Wartezeit, Frist mit Rücksprung ohne Aktion, Drücke in der Wartezeit ignoriert; belegt mit `tests/test_confirmation.py` (Szenarien „Bestätigung per Auslöser“, „Auslöser ohne Einschalten“, „Frist abgelaufen“, „Ausschalten beim Warten“, „Ausschalten nach der Bestätigung“, „Laufzeit ab Bestätigung“)
 - [x] 4.2 Bestätigung per Template mit Auswertung der Wechsel, Nachführen des Zustands ohne Aktion; belegt mit `tests/test_confirmation.py` (Szenarien „Bestätigung per Template“, „Template schon wahr“, „Von außen ausgeschaltet“, „Von außen eingeschaltet“)
-- [x] 4.3 Weiter warten nach einem Neustart mit Restfrist, Auslöser neu anmelden, Template sofort auswerten; belegt mit `tests/test_restore.py` (Szenarien „Neustart beim Warten“, „Auslöser nach dem Neustart“)
+- [x] 4.3 Weiter warten nach einem Neustart mit Restfrist, Auslöser neu anmelden, Template nach dem Start mit dem gespeicherten Wert vergleichen, Wechsel während des Starts nicht zählen; belegt mit `tests/test_restore.py` (Szenarien „Neustart beim Warten“, „Auslöser nach dem Neustart“, „Quelle lädt erst beim Start“, „Template im Stillstand falsch geworden“)
 
 ## 5. Doku und Abnahme
 

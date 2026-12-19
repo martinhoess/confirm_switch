@@ -7,7 +7,8 @@ from datetime import timedelta
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import async_fire_time_changed
 
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .conftest import ENTITY, failing_service, setup_switch, switch
@@ -63,6 +64,21 @@ async def test_lock_time_ignores_second_press(
     await switch(hass, "turn_off")
     assert hass.states.get(ENTITY).state == "off"
     assert len(calls["off"]) == 1
+
+
+async def test_lock_time_counts_from_switching_back(
+    hass: HomeAssistant, calls, reasons, freezer: FrozenDateTimeFactory
+) -> None:
+    async def slow_fail(call: ServiceCall) -> None:
+        freezer.tick(timedelta(seconds=5))  # the action takes longer than the lock time
+        raise HomeAssistantError("refused")
+
+    hass.services.async_register("test", "slow_fail", slow_fail)
+    await setup_switch(hass, lock_seconds=3, on_action=[{"action": "test.slow_fail"}])
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_on")
+    assert reasons == ["on_action_failed", "ignored_lock"]
 
 
 async def test_run_time_ends_with_expire_action(

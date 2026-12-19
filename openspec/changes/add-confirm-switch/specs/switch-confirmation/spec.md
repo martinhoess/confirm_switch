@@ -86,7 +86,8 @@ nach dem Start mit dem vor dem Neustart gespeicherten verglichen werden, und nur
 - **AND** Beleg: pytest `tests/test_restore.py`
 
 #### Scenario: Quelle lädt erst beim Start
-- **WHEN** der Schalter aus ist, das Template vor dem Neustart wahr war und seine Quelle erst während des Starts geladen wird
+- **WHEN** der Schalter aus ist, das Template vor dem Neustart wahr war und seine Quelle erst während des Starts geladen wird,
+  auch erst beim Ereignis `homeassistant_start` wie Template-Sensoren und Gruppen
 - **THEN** bleibt der Schalter aus
 - **AND** Beleg: pytest `tests/test_restore.py`
 

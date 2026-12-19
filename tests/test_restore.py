@@ -8,6 +8,7 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
+from homeassistant.const import EVENT_HOMEASSISTANT_START
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -100,8 +101,12 @@ OFF = {"state": "off", "ends_at": None, "confirm_until": None, "switched_at": No
 
 
 async def _start_with_source(hass: HomeAssistant, hass_storage: dict[str, Any], stored: dict[str, Any],
-                             source: str) -> None:
-    """Like _start, but the template's source entity only appears while Home Assistant starts."""
+                             source: str, at_start_event: bool = False) -> None:
+    """Like _start, but the template's source entity only appears while Home Assistant starts.
+
+    at_start_event: the source gets its value at EVENT_HOMEASSISTANT_START (CoreState.starting), like template
+    sensors and groups do.
+    """
     entry = MockConfigEntry(domain=DOMAIN, title="Pause test", data={}, options=options(**BY_TEMPLATE))
     hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {"version": 1, "minor_version": 1, "key": f"{DOMAIN}.{entry.entry_id}",
                                                  "data": stored}
@@ -109,8 +114,12 @@ async def _start_with_source(hass: HomeAssistant, hass_storage: dict[str, Any], 
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    hass.states.async_set("input_boolean.outside", source)
-    await hass.async_block_till_done()
+    if at_start_event:
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_START,
+                                   lambda _e: hass.states.async_set("input_boolean.outside", source))
+    else:
+        hass.states.async_set("input_boolean.outside", source)
+        await hass.async_block_till_done()
     await hass.async_start()
     await hass.async_block_till_done()
 
@@ -119,6 +128,20 @@ async def test_source_loading_at_start_does_not_switch_on(hass: HomeAssistant, h
     await _start_with_source(hass, hass_storage, {**OFF, "template_true": True}, "on")
     assert hass.states.get(ENTITY).state == "off"
     assert reasons == []
+
+
+async def test_source_loading_while_starting_does_not_switch_on(hass: HomeAssistant, hass_storage, reasons) -> None:
+    await _start_with_source(hass, hass_storage, {**OFF, "template_true": True}, "on", at_start_event=True)
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == []
+
+
+async def test_run_time_ended_and_template_false_while_down(hass: HomeAssistant, hass_storage, calls, reasons) -> None:
+    stored = {**OFF, "state": "on", "ends_at": _iso(-timedelta(minutes=5)), "template_true": True}
+    await _start_with_source(hass, hass_storage, stored, "off")
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["expired"]
+    assert len(calls["expire"]) == 1
 
 
 async def test_template_false_while_down_switches_off(hass: HomeAssistant, hass_storage, calls, reasons) -> None:
