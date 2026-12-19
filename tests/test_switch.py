@@ -110,3 +110,15 @@ async def test_icon_follows_state(hass: HomeAssistant) -> None:
     hass.bus.async_fire("x")
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY).attributes["icon"] == "mdi:pause-circle"
+
+
+async def test_lock_time_also_after_run_out(hass: HomeAssistant, calls, freezer: FrozenDateTimeFactory) -> None:
+    await setup_switch(hass, lock_seconds=3)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(minutes=20))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "off"
+    assert len(calls["on"]) == 1

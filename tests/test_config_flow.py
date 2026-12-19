@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 import json
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.util import dt as dt_util
 
 from custom_components.confirm_switch.const import DOMAIN
 
@@ -96,7 +98,7 @@ async def test_zero_minutes_to_wait(hass: HomeAssistant) -> None:
     assert result["errors"] == {"confirm_minutes": "minutes_required"}
 
 
-async def test_options_keep_a_running_switch(hass: HomeAssistant) -> None:
+async def test_options_keep_a_running_switch(hass: HomeAssistant, freezer) -> None:
     entry = await setup_switch(hass)
     await switch(hass, "turn_on")
     ends_at = hass.states.get(ENTITY).attributes["ends_at"]
@@ -111,6 +113,10 @@ async def test_options_keep_a_running_switch(hass: HomeAssistant) -> None:
     state = hass.states.get(ENTITY)
     assert state.state == "on" and state.attributes["ends_at"] == ends_at
     assert entry.options["run_minutes"] == 30
+    await switch(hass, "turn_off")
+    start = dt_util.utcnow()
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).attributes["ends_at"] == (start + timedelta(minutes=30)).isoformat()
 
 
 async def test_options_drop_a_removed_action_and_confirmation(hass: HomeAssistant) -> None:

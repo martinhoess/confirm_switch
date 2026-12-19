@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.confirm_switch.const import DOMAIN
 
-from .conftest import ENTITY, TRIGGER, options
+from .conftest import ENTITY, TEMPLATE, TRIGGER, options
 
 BY_TRIGGER = {"confirm": "trigger", "confirm_trigger": TRIGGER, "confirm_minutes": 5}
 
@@ -93,3 +93,52 @@ async def test_reload_keeps_state(hass: HomeAssistant, hass_storage) -> None:
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY).state == "on"
+
+
+BY_TEMPLATE = {"confirm": "template", "confirm_template": TEMPLATE, "confirm_minutes": 5}
+OFF = {"state": "off", "ends_at": None, "confirm_until": None, "switched_at": None}
+
+
+async def _start_with_source(hass: HomeAssistant, hass_storage: dict[str, Any], stored: dict[str, Any],
+                             source: str) -> None:
+    """Like _start, but the template's source entity only appears while Home Assistant starts."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Pause test", data={}, options=options(**BY_TEMPLATE))
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {"version": 1, "minor_version": 1, "key": f"{DOMAIN}.{entry.entry_id}",
+                                                 "data": stored}
+    hass.set_state(CoreState.not_running)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.states.async_set("input_boolean.outside", source)
+    await hass.async_block_till_done()
+    await hass.async_start()
+    await hass.async_block_till_done()
+
+
+async def test_source_loading_at_start_does_not_switch_on(hass: HomeAssistant, hass_storage, reasons) -> None:
+    await _start_with_source(hass, hass_storage, {**OFF, "template_true": True}, "on")
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == []
+
+
+async def test_template_false_while_down_switches_off(hass: HomeAssistant, hass_storage, calls, reasons) -> None:
+    stored = {**OFF, "state": "on", "ends_at": _iso(timedelta(minutes=15)), "template_true": True}
+    await _start_with_source(hass, hass_storage, stored, "off")
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["followed_off"]
+    assert calls["off"] == [] and calls["expire"] == []
+
+
+async def test_template_true_while_down_switches_on(hass: HomeAssistant, hass_storage, calls, reasons) -> None:
+    await _start_with_source(hass, hass_storage, {**OFF, "template_true": False}, "on")
+    assert hass.states.get(ENTITY).state == "on"
+    assert reasons == ["followed_on"]
+    assert calls["on"] == []
+
+
+async def test_waiting_with_template_true_after_restart_confirms(hass: HomeAssistant, hass_storage, reasons) -> None:
+    stored = {**OFF, "state": "waiting", "confirm_until": _iso(timedelta(minutes=4)), "template_true": False}
+    await _start_with_source(hass, hass_storage, stored, "on")
+    state = hass.states.get(ENTITY)
+    assert state.state == "on" and state.attributes["waiting"] is False
+    assert reasons == ["confirmed"]

@@ -17,7 +17,7 @@ from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_template_result,
 )
-from homeassistant.helpers.script import Script
+from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.template import Template, result_as_boolean
@@ -77,17 +77,13 @@ class ConfirmSwitch(SwitchEntity):
         self._ends_at: datetime | None = None
         self._confirm_until: datetime | None = None
         self._switched_at: datetime | None = None
-        self._scripts = {
-            key: Script(
-                hass, cv.SCRIPT_SCHEMA(self._opt[key]), f"{entry.title} {key}", DOMAIN, script_mode="parallel",
-            )
-            for key in (CONF_ON_ACTION, CONF_OFF_ACTION, CONF_EXPIRE_ACTION)
-            if self._opt.get(key)
-        }
+        self._scripts: dict[str, Script] = {}
         self._unsub_end: CALLBACK_TYPE | None = None
         self._unsub_deadline: CALLBACK_TYPE | None = None
         self._unsub_trigger: CALLBACK_TYPE | None = None
         self._template_true: bool | None = None
+        self._stored_template_true: bool | None = None
+        self._removed = False
 
     # --- state shown to Home Assistant
 
@@ -119,6 +115,14 @@ class ConfirmSwitch(SwitchEntity):
         self._ends_at = _time(stored.get("ends_at"))
         self._confirm_until = _time(stored.get("confirm_until"))
         self._switched_at = _time(stored.get("switched_at"))
+        self._stored_template_true = stored.get("template_true")
+        for key in (CONF_ON_ACTION, CONF_OFF_ACTION, CONF_EXPIRE_ACTION):
+            if self._opt.get(key):
+                # like Core's template entities: the validated form, not only the schema
+                actions = await async_validate_actions_config(self.hass, cv.SCRIPT_SCHEMA(self._opt[key]))
+                self._scripts[key] = Script(
+                    self.hass, actions, f"{self._entry.title} {key}", DOMAIN, script_mode="parallel",
+                )
         if self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE:
             info = async_track_template_result(
                 self.hass, [TrackTemplate(Template(self._opt[CONF_CONFIRM_TEMPLATE], self.hass), None)],
@@ -130,12 +134,22 @@ class ConfirmSwitch(SwitchEntity):
         self.async_on_remove(async_at_started(self.hass, self._resume))
 
     async def async_will_remove_from_hass(self) -> None:
-        # unload or reload: stop timers and listeners, keep the stored state
+        # unload or reload: stop timers and listeners, keep the stored state; a call still running on this
+        # entity must neither write the store nor start timers, the new entity owns them
+        self._removed = True
         self._cancel_end()
         self._cancel_waiting()
 
     async def _resume(self, _hass: HomeAssistant) -> None:
         now = dt_util.utcnow()
+        if (
+            self._state != STATE_WAITING
+            and self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
+            and None not in (self._stored_template_true, self._template_true)
+            and self._template_true != self._stored_template_true
+        ):
+            # the template changed while Home Assistant was down
+            await self._follow_template(bool(self._template_true))
         if self._state == STATE_WAITING:
             if self._confirm_until is None or self._confirm_until <= now:
                 await self._not_confirmed()
@@ -218,7 +232,7 @@ class ConfirmSwitch(SwitchEntity):
 
     def _schedule_end(self) -> None:
         self._cancel_end()
-        if self._ends_at is not None:
+        if self._ends_at is not None and not self._removed:
             self._unsub_end = async_track_point_in_utc_time(self.hass, self._expired, self._ends_at)
 
     def _cancel_end(self) -> None:
@@ -233,6 +247,7 @@ class ConfirmSwitch(SwitchEntity):
         context = Context()
         self._state = STATE_OFF
         self._ends_at = None
+        self._switched_at = dt_util.utcnow()
         await self._save()
         self._fire("expired", context)
         try:
@@ -245,6 +260,8 @@ class ConfirmSwitch(SwitchEntity):
     async def _start_waiting(self) -> None:
         """Listen for the trigger (if any) and watch the deadline."""
         self._cancel_waiting()
+        if self._removed:
+            return
         if self._confirm_until is not None:
             self._unsub_deadline = async_track_point_in_utc_time(
                 self.hass, self._deadline_passed, self._confirm_until
@@ -252,6 +269,8 @@ class ConfirmSwitch(SwitchEntity):
         if self._opt.get(CONF_CONFIRM) == CONFIRM_TRIGGER:
             # stored raw as the selector gave it; attaching needs the validated form
             triggers = await async_validate_trigger_config(self.hass, cv.TRIGGER_SCHEMA(self._opt[CONF_CONFIRM_TRIGGER]))
+            if self._removed or self._state != STATE_WAITING:
+                return
             self._unsub_trigger = await async_initialize_triggers(
                 self.hass, triggers, self._triggered, DOMAIN, self.entity_id, _LOGGER.log,
             )
@@ -285,6 +304,7 @@ class ConfirmSwitch(SwitchEntity):
         self._cancel_waiting()
         self._state = STATE_OFF
         self._confirm_until = None
+        self._switched_at = dt_util.utcnow()
         await self._save()
         self._fire("not_confirmed", Context())
 
@@ -292,9 +312,13 @@ class ConfirmSwitch(SwitchEntity):
     def _template_changed(self, _event: Any, updates: list[TrackTemplateResult]) -> None:
         result = updates[-1].result
         if isinstance(result, Exception):
+            _LOGGER.warning("%s: confirmation template failed: %s", self.entity_id, result)
             return
         now_true = result_as_boolean(result)
         before, self._template_true = self._template_true, now_true
+        if not self.hass.is_running:
+            # entities still load during start; _resume compares with the value stored before the restart
+            return
         if before is None or before == now_true:
             # first result only sets the baseline; only changes count
             if now_true and self._state == STATE_WAITING and self.hass.is_running:
@@ -307,15 +331,19 @@ class ConfirmSwitch(SwitchEntity):
             await self._confirmed(None)
         elif now_true and self._state == STATE_OFF:
             self._state = STATE_ON
-            self._start_run(dt_util.utcnow())
+            self._switched_at = dt_util.utcnow()
+            self._start_run(self._switched_at)
             await self._save()
             self._fire("followed_on", None)
         elif not now_true and self._state == STATE_ON:
             self._cancel_end()
             self._state = STATE_OFF
             self._ends_at = None
+            self._switched_at = dt_util.utcnow()
             await self._save()
             self._fire("followed_off", None)
+        else:
+            await self._save()  # keeps the stored template value current
 
     # --- helpers
 
@@ -324,8 +352,11 @@ class ConfirmSwitch(SwitchEntity):
             await script.async_run(context=context)
 
     async def _save(self) -> None:
+        if self._removed:
+            return
         self.async_write_ha_state()
         await self._store.async_save({
+            "template_true": self._template_true,
             "state": self._state,
             "ends_at": self._ends_at.isoformat() if self._ends_at else None,
             "confirm_until": self._confirm_until.isoformat() if self._confirm_until else None,

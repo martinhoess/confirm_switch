@@ -41,12 +41,18 @@ ausgeschalteten Schalter SHALL nichts tun.
 - **AND** Beleg: pytest `tests/test_switch.py`
 
 ### Requirement: Sperrzeit
-Ist eine Sperrzeit größer als 0 eingestellt, SHALL der Schalter nach jedem Zustandswechsel für diese Dauer jedes
-`turn_on` und `turn_off` ignorieren und das ins Logbuch schreiben.
+Ist eine Sperrzeit größer als 0 eingestellt, SHALL der Schalter nach jedem Wechsel zwischen an und aus für diese Dauer
+jedes `turn_on` und `turn_off` ignorieren und das ins Logbuch schreiben, auch nach Ablauf, Rücksprung und Nachführen
+durch das Template. Die Bestätigung ist kein solcher Wechsel.
 
 #### Scenario: Doppeldruck
 - **WHEN** die Sperrzeit 3 s beträgt und 1 s nach dem Einschalten ein `turn_off` kommt
 - **THEN** bleibt der Schalter an, die Aus-Aktion läuft nicht, und das Logbuch nennt „ignoriert, Sperrzeit“
+- **AND** Beleg: pytest `tests/test_switch.py`
+
+#### Scenario: Druck kurz nach dem Ablauf
+- **WHEN** die Sperrzeit 3 s beträgt und 1 s nach dem Ablauf der Laufzeit ein `turn_on` kommt
+- **THEN** bleibt der Schalter aus, und die Ein-Aktion läuft nicht
 - **AND** Beleg: pytest `tests/test_switch.py`
 
 #### Scenario: Nach der Sperrzeit
@@ -94,9 +100,9 @@ er ohne Aktion ausgehen. Sonst SHALL er mit der Restzeit weiterlaufen bzw. weite
 - **AND** Beleg: pytest `tests/test_restore.py`
 
 ### Requirement: Logbuch mit Grund
-Die Integration SHALL jeden Wechsel und jeden ignorierten Aufruf mit Grund ins Logbuch schreiben: eingeschaltet,
-bestätigt, ausgeschaltet, abgelaufen, zurück ohne Bestätigung, Ein-Aktion fehlgeschlagen, ignoriert (Sperrzeit oder
-wartet).
+Ein- und Ausschalten SHALL als normaler Zustandswechsel im Logbuch stehen. Zusätzlich SHALL die Integration mit Grund
+ins Logbuch schreiben: bestätigt, abgelaufen, zurück ohne Bestätigung, Ein-Aktion fehlgeschlagen, ignoriert (Sperrzeit
+oder wartet), ein- oder ausgeschaltet durch das Template.
 
 #### Scenario: Rücksprung im Logbuch
 - **WHEN** der Schalter mangels Bestätigung zurückspringt

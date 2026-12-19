@@ -45,6 +45,9 @@ Everything but the name can be changed later with **Configure**. A running switc
 - **A template confirmation** also keeps the switch in step afterwards: when the template turns
   false the switch goes off, when it turns true the switch goes on, both without actions. Only
   changes count, so a template that stays true does not switch it on again after the run time.
+  A source that is `unavailable` or `unknown` usually renders as false, so the switch goes off
+  (without actions) when the source drops out. Write the template so that it stays true then if
+  that is not wanted.
 - **Restarts**: state, end of the run time and end of the waiting time survive a restart of Home
   Assistant. A run time that ended while Home Assistant was down is caught up after the start. A
   trigger that fired while Home Assistant was down is lost.

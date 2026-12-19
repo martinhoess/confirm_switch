@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 
+from freezegun.api import FrozenDateTimeFactory
+from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.core import HomeAssistant
 
@@ -25,3 +28,17 @@ async def test_logbook_names_the_reason_in_german(hass: HomeAssistant) -> None:
     assert entry["message"] == "Druck ignoriert, wartet auf Bestätigung"
     assert entry["entity_id"] == ENTITY
     assert entry["name"] == "Pause test"
+
+
+async def test_logbook_names_switching_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    hass.config.language = "de"
+    await setup_switch(hass, confirm="trigger", confirm_trigger=TRIGGER, confirm_minutes=5)
+    described = {}
+    async_describe_events(hass, lambda domain, event_type, fn: described.update({event_type: fn}))
+    seen = []
+    hass.bus.async_listen(EVENT_CHANGED, seen.append)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(minutes=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert described[EVENT_CHANGED](seen[-1])["message"] == "zurück ohne Bestätigung"

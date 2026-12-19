@@ -31,10 +31,11 @@ Zeitpunkt des letzten Wechsels (für die Sperrzeit) sofort in `Store(confirm_swi
 sichert nur beim Herunterfahren und alle 15 min; nach einem Stromausfall wäre der Stand alt. So macht es auch run_timer.
 
 **Aktionen über `helpers.script.Script`.** Je Aktion ein `Script` mit `script_mode=parallel`, gestartet mit dem Kontext
-des Aufrufs (`turn_on`/`turn_off`) bzw. einem eigenen Kontext für Ablauf. Die Ein-Aktion läuft bis zum Ende, bevor der
-Schalter wartet; endet sie mit einem Fehler, geht er zurück auf aus (Spec `switch-control`). Das hält die Reihenfolge
-„SMS angenommen, dann warten“ der alten Automation. Alternative „Aktion im Hintergrund, sofort warten“: schneller, aber
-ein abgelehnter Versand bliebe bis zum Ende der Frist unbemerkt.
+des Aufrufs (`turn_on`/`turn_off`) bzw. einem eigenen Kontext für Ablauf. Auslöser und Frist sind schon vor der
+Ein-Aktion angemeldet, damit auch ein sehr schneller Bericht zählt. Der Aufruf wartet auf das Ende der Aktion und
+schaltet zurück, wenn sie mit einem Fehler endet (Spec `switch-control`); ein abgelehnter Versand fällt so sofort auf,
+nicht erst am Ende der Frist. Die Aktionen laufen in der validierten Form (`async_validate_actions_config`), wie bei den
+Template-Entitäten von Core.
 
 **Bestätigung per Auslöser über `async_initialize_triggers`.** Der Auslöser wird nur für die Wartezeit angemeldet und
 danach wieder abgemeldet, auch nach einem Neustart mit Restfrist. Gespeichert wird die Liste, die der
@@ -43,7 +44,9 @@ danach wieder abgemeldet, auch nach einem Neustart mit Restfrist. Gespeichert wi
 **Bestätigung per Template über `async_track_template_result`.** Das Template ist für die Lebensdauer des Eintrags
 angemeldet, nicht nur in der Wartezeit, weil es den Zustand auch danach führt. Ausgewertet werden nur Wechsel
 (falsch → wahr, wahr → falsch), damit ein Template, das wahr bleibt, nach dem Ablauf der Laufzeit nicht sofort wieder
-einschaltet. Geprüft beim Speichern, indem der Dialog es einmal rendert.
+einschaltet. Beim Speichern prüft der Template-Wähler nur, ob es sich parsen lässt; ein Fehler beim Rendern zur
+Laufzeit wird geloggt und zählt nicht als Wechsel. Wechsel während des Starts zählen nicht, weil Quellen noch laden;
+nach dem Start wird der Wert mit dem vor dem Neustart gespeicherten verglichen.
 
 **Sperrzeit als Zeitstempel.** Ein Aufruf innerhalb von `lock_seconds` Sekunden nach dem letzten Wechsel wird ignoriert.
 Kein eigener Timer nötig.

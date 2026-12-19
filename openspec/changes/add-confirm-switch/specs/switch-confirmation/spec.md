@@ -77,11 +77,22 @@ er ohne Ein-Aktion angehen und als bestätigt gelten; eine Laufzeit beginnt dann
 ### Requirement: Warten übersteht einen Neustart
 Startet Home Assistant während der Wartezeit neu, SHALL der Schalter nach dem Start mit der restlichen Frist weiter
 warten. Eine Bestätigung, die während des Stillstands kam, SHALL dabei verloren gehen dürfen; ein Template SHALL nach
-dem Start sofort ausgewertet werden.
+dem Start ausgewertet werden. Wechsel des Templates während des Starts SHALL NOT zählen; stattdessen SHALL der Wert
+nach dem Start mit dem vor dem Neustart gespeicherten verglichen werden, und nur ein Unterschied führt den Zustand nach.
 
 #### Scenario: Neustart beim Warten
 - **WHEN** die Frist 5 min beträgt und Home Assistant nach 1 min neu startet
 - **THEN** wartet der Schalter nach dem Start weiter und springt 5 min nach dem Einschalten zurück, wenn nichts kommt
+- **AND** Beleg: pytest `tests/test_restore.py`
+
+#### Scenario: Quelle lädt erst beim Start
+- **WHEN** der Schalter aus ist, das Template vor dem Neustart wahr war und seine Quelle erst während des Starts geladen wird
+- **THEN** bleibt der Schalter aus
+- **AND** Beleg: pytest `tests/test_restore.py`
+
+#### Scenario: Template im Stillstand falsch geworden
+- **WHEN** der Schalter an war, das Template vor dem Neustart wahr war und nach dem Start falsch ist
+- **THEN** geht er ohne Aktion aus
 - **AND** Beleg: pytest `tests/test_restore.py`
 
 #### Scenario: Auslöser nach dem Neustart
