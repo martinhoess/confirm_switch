@@ -111,6 +111,9 @@ class ConfirmSwitch(SwitchEntity):
     # --- lifecycle
 
     async def async_added_to_hass(self) -> None:
+        # renaming the entity ID removes and re-adds this same object, so start clean
+        self._removed = self._resumed = False
+        self._scripts = {}
         stored = await self._store.async_load() or {}
         self._state = stored.get("state", STATE_OFF)
         self._ends_at = _time(stored.get("ends_at"))

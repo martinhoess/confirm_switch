@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.core import Context, HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
@@ -201,3 +202,14 @@ async def test_confirmation_does_not_restart_lock_time(hass: HomeAssistant, free
     freezer.tick(timedelta(seconds=2))
     await switch(hass, "turn_off")
     assert hass.states.get(ENTITY).state == "off"
+
+
+async def test_switch_works_after_renaming_its_entity_id(hass: HomeAssistant, calls) -> None:
+    await setup_switch(hass)
+    er.async_get(hass).async_update_entity(ENTITY, new_entity_id="switch.renamed")
+    await hass.async_block_till_done()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.renamed"}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.renamed").state == "on"
+    assert hass.states.get("switch.renamed").attributes["ends_at"] is not None
+    assert len(calls["on"]) == 1
