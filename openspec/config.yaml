@@ -1,0 +1,37 @@
+schema: spec-driven
+
+context: |
+  Language: German
+  All artifacts must be written in German (echte Umlaute ä/ö/ü/ß).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Code, README, Dienstnamen und Entitätsnamen sind englisch; Übersetzungen en + de. Bezeichner snake_case.
+
+  Projekt: confirm_switch, eine Home-Assistant-Custom-Integration (öffentliches GitHub-Repo, WTFPL,
+  Installation per Marketplace/HACS als Custom Repository).
+  Zweck: virtuelle Schalter, deren Ein- und Ausschalten Aktionen auslöst, die auf eine Bestätigung von außen
+  warten (Auslöser oder Template) und nach einer Laufzeit von selbst zurückspringen. Ein Eintrag je Schalter,
+  alles im Einrichtungsdialog, kein YAML, keine Lovelace-Karte, keine Helfer.
+  Nur rein virtuelle Schalter: Echte Geräte mit Laufzeit gehören zu run_timer (martinhoess/run_timer), nicht hierher.
+  Vorplanen ist nicht Teil davon, das übernimmt ein run_timer-Eintrag mit Laufzeit 0 auf dem Schalter.
+  Ideenquelle: twrecked/hass-momentary (LGPL-3.0, kein Code daraus). Vorbild für Aktionen im Dialog: der
+  Template-Schalter von HA Core. Code aus run_timer nur dort, wo er nicht von quick_timer (MIT) stammt, oder
+  mit dessen Copyright-Hinweis.
+  Öffentliches Repo: nichts Privates (Hosts, IPs, Telefonnummern, Entitäts-IDs der eigenen Installation) in
+  Code, Tests, Specs oder Doku; Hausinternes gehört ins Wiki `confirm_switch`.
+
+rules:
+  specs:
+    - Jedes Szenario ist prüfbar und nennt seinen Beleg (Test oder Prüfschritt aus .claude/verify.md).
+  tasks:
+    - Jede Aufgabe nennt, womit sie belegt wird.
+
+operations:
+  apply:
+    guidance:
+      - Nach jedem abgeschlossenen Baustein Code-Review (Subagent ash bzw. mh-code-review), Findings beheben, dann committen.
+      - Fertig heißt, mother führt .claude/verify.md aus und meldet grün; ripley prüft danach, ob die Tests die geänderte Stelle überhaupt messen.
+      - "Verify-Kontrakt laut globaler CLAUDE.md, Abschnitt „Verify-Kontrakt je Projekt“: .claude/verify.md kommt in den Commit mit dem ersten Testkommando oder Deploy und zieht bei jeder Änderung von Testaufruf, Version, Stack, Ablage oder Deploy-Weg im selben Commit mit."
+      - HA-Verhalten und APIs gegen Doku/Core-Code der installierten HA-Version prüfen (samuels), nicht aus dem Gedächtnis.
+  archive:
+    guidance:
+      - Vor dem Archivieren muss mother auf .claude/verify.md grün gemeldet haben, sofern die Datei existiert.
