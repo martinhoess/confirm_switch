@@ -8,7 +8,7 @@
 ## 2. Einrichtung (Spec `switch-setup`)
 
 - [x] 2.1 Config-Flow: Name, Laufzeit, Sperrzeit, drei Aktionen (`ActionSelector`), drei Symbole (`IconSelector`, Pflicht), Art der Bestätigung; zweiter Schritt mit Auslöser (`TriggerSelector`) oder Template und Frist; belegt mit `tests/test_config_flow.py` (Szenarien „Schalter anlegen“, „Ohne Symbol“, „Aktionen leer“, „Template fehlerhaft“ als Fehler des Template-Wählers am Feld, „Frist fehlt“)
-- [x] 2.2 Optionsdialog mit denselben Feldern außer dem Namen, Neuladen des Eintrags, laufender Zustand bleibt; belegt mit `tests/test_config_flow.py` (Szenario „Laufzeit ändern, während er an ist“)
+- [x] 2.2 Optionsdialog mit denselben Feldern außer dem Namen, Neuladen des Eintrags, laufender Zustand bleibt; belegt mit `tests/test_config_flow.py` (Szenarien „Laufzeit ändern, während er an ist“, „Template ändern, während er an ist“)
 - [x] 2.3 Übersetzungen en und de für Dialog, Fehler und Logbuch-Gründe; belegt, wenn hassfest ohne Fehler durchläuft und `tests/test_config_flow.py` die deutschen Feldnamen findet
 - [ ] 2.4 Früher Live-Test: Ordner auf die Testinstanz kopieren, einen Schalter mit Aktion und Auslöser im Dialog anlegen und wieder öffnen; belegt, wenn Aktion und Auslöser nach dem Wiederöffnen unverändert im Dialog stehen (Risiko aus design.md)
 

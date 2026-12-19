@@ -11,7 +11,10 @@ from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from .conftest import ENTITY, failing_service, setup_switch, switch
+from .conftest import ENTITY, TEMPLATE, TRIGGER, failing_service, setup_switch, switch
+
+BY_TRIGGER = {"confirm": "trigger", "confirm_trigger": TRIGGER, "confirm_minutes": 5}
+BY_TEMPLATE = {"confirm": "template", "confirm_template": TEMPLATE, "confirm_minutes": 5}
 
 
 async def test_turn_on_runs_on_action_once(hass: HomeAssistant, calls) -> None:
@@ -138,3 +141,63 @@ async def test_lock_time_also_after_run_out(hass: HomeAssistant, calls, freezer:
     await switch(hass, "turn_on")
     assert hass.states.get(ENTITY).state == "off"
     assert len(calls["on"]) == 1
+
+
+async def test_failing_on_action_while_waiting_switches_back(hass: HomeAssistant) -> None:
+    failing_service(hass)
+    await setup_switch(hass, on_action=[{"action": "test.fail"}], **BY_TRIGGER)
+    await switch(hass, "turn_on")
+    state = hass.states.get(ENTITY)
+    assert state.state == "off"
+    assert state.attributes["confirm_until"] is None and state.attributes["ends_at"] is None
+    hass.bus.async_fire("test_status", {"status": "delivered"})
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"
+
+
+async def test_lock_time_after_turn_off(hass: HomeAssistant, calls, freezer: FrozenDateTimeFactory) -> None:
+    await setup_switch(hass, lock_seconds=3)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(seconds=4))
+    await switch(hass, "turn_off")
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "off" and len(calls["on"]) == 1
+
+
+async def test_lock_time_after_no_confirmation(hass: HomeAssistant, calls, freezer: FrozenDateTimeFactory) -> None:
+    await setup_switch(hass, lock_seconds=3, **BY_TRIGGER)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(minutes=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "off" and len(calls["on"]) == 1
+
+
+async def test_lock_time_after_template_follows(hass: HomeAssistant, calls, freezer: FrozenDateTimeFactory) -> None:
+    hass.states.async_set("input_boolean.outside", "off")
+    await setup_switch(hass, lock_seconds=3, **BY_TEMPLATE)
+    hass.states.async_set("input_boolean.outside", "on")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "on" and calls["off"] == []
+    freezer.tick(timedelta(seconds=10))
+    hass.states.async_set("input_boolean.outside", "off")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=1))
+    await switch(hass, "turn_on")
+    assert hass.states.get(ENTITY).state == "off" and calls["on"] == []
+
+
+async def test_confirmation_does_not_restart_lock_time(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    await setup_switch(hass, lock_seconds=3, **BY_TRIGGER)
+    await switch(hass, "turn_on")
+    freezer.tick(timedelta(seconds=2))
+    hass.bus.async_fire("test_status", {"status": "delivered"})
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=2))
+    await switch(hass, "turn_off")
+    assert hass.states.get(ENTITY).state == "off"

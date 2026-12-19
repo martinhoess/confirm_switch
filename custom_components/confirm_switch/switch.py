@@ -116,7 +116,9 @@ class ConfirmSwitch(SwitchEntity):
         self._ends_at = _time(stored.get("ends_at"))
         self._confirm_until = _time(stored.get("confirm_until"))
         self._switched_at = _time(stored.get("switched_at"))
-        self._stored_template_true = stored.get("template_true")
+        # a value stored for another template (changed in the options) says nothing about this one
+        if stored.get("template") == self._opt.get(CONF_CONFIRM_TEMPLATE):
+            self._stored_template_true = stored.get("template_true")
         for key in (CONF_ON_ACTION, CONF_OFF_ACTION, CONF_EXPIRE_ACTION):
             if self._opt.get(key):
                 # like Core's template entities: the validated form, not only the schema
@@ -164,6 +166,8 @@ class ConfirmSwitch(SwitchEntity):
                     await self._confirmed(None)
         elif self._state == STATE_ON and self._ends_at is not None:
             self._schedule_end()
+        if self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE and self._stored_template_true != self._template_true:
+            await self._save()  # the baseline for the next restart, also when nothing changed
 
     # --- services
 
@@ -365,6 +369,7 @@ class ConfirmSwitch(SwitchEntity):
             return
         self.async_write_ha_state()
         await self._store.async_save({
+            "template": self._opt.get(CONF_CONFIRM_TEMPLATE),
             "template_true": self._template_true,
             "state": self._state,
             "ends_at": self._ends_at.isoformat() if self._ends_at else None,

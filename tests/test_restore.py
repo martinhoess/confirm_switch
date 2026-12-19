@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.confirm_switch.const import DOMAIN
 
-from .conftest import ENTITY, TEMPLATE, TRIGGER, options
+from .conftest import ENTITY, TEMPLATE, TRIGGER, options, setup_switch, switch
 
 BY_TRIGGER = {"confirm": "trigger", "confirm_trigger": TRIGGER, "confirm_minutes": 5}
 
@@ -97,7 +97,7 @@ async def test_reload_keeps_state(hass: HomeAssistant, hass_storage) -> None:
 
 
 BY_TEMPLATE = {"confirm": "template", "confirm_template": TEMPLATE, "confirm_minutes": 5}
-OFF = {"state": "off", "ends_at": None, "confirm_until": None, "switched_at": None}
+OFF = {"state": "off", "ends_at": None, "confirm_until": None, "switched_at": None, "template": TEMPLATE}
 
 
 async def _start_with_source(hass: HomeAssistant, hass_storage: dict[str, Any], stored: dict[str, Any],
@@ -165,3 +165,19 @@ async def test_waiting_with_template_true_after_restart_confirms(hass: HomeAssis
     state = hass.states.get(ENTITY)
     assert state.state == "on" and state.attributes["waiting"] is False
     assert reasons == ["confirmed"]
+
+
+def _stored(hass_storage: dict[str, Any], entry: MockConfigEntry) -> dict[str, Any]:
+    return hass_storage[f"{DOMAIN}.{entry.entry_id}"]["data"]
+
+
+async def test_store_keeps_deadline_and_template_value(hass: HomeAssistant, hass_storage) -> None:
+    entry = await setup_switch(hass, **BY_TRIGGER)
+    await switch(hass, "turn_on")
+    assert _stored(hass_storage, entry)["confirm_until"] == hass.states.get(ENTITY).attributes["confirm_until"]
+    hass.states.async_set("input_boolean.outside", "on")
+    other = await setup_switch(hass, **BY_TEMPLATE)
+    assert _stored(hass_storage, other)["template_true"] is True
+    hass.states.async_set("input_boolean.outside", "off")  # off and template false: no change, only the value
+    await hass.async_block_till_done()
+    assert _stored(hass_storage, other)["template_true"] is False

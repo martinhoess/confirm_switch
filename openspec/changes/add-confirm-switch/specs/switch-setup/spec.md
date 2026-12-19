@@ -62,6 +62,11 @@ ab dem nächsten Schalten gelten; ein laufender Schalter SHALL dabei seinen Zust
 - **THEN** bleibt er an, das bisherige Ende gilt weiter, und das nächste Einschalten nimmt 30 min
 - **AND** Beleg: pytest `tests/test_config_flow.py`
 
+#### Scenario: Template ändern, während er an ist
+- **WHEN** der Schalter mit Template-Bestätigung an ist und jemand ein Template einträgt, das gerade falsch ist
+- **THEN** bleibt er an; erst ein späterer Wechsel des neuen Templates führt ihn nach
+- **AND** Beleg: pytest `tests/test_config_flow.py`
+
 ### Requirement: Symbol nach Zustand
 Die Entität SHALL das eingestellte Symbol für an, für aus und für wartet zeigen, je nach ihrem Zustand.
 

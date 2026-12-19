@@ -13,9 +13,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.util import dt as dt_util
 
-from custom_components.confirm_switch.const import DOMAIN
+from custom_components.confirm_switch.const import DOMAIN, REASONS
 
-from .conftest import ACTIONS, ENTITY, ICONS, TRIGGER, setup_switch, switch
+from .conftest import ACTIONS, ENTITY, ICONS, TEMPLATE, TRIGGER, setup_switch, switch
 
 FIRST = {"name": "Pause test", "run_minutes": 20, "lock_seconds": 0, **ACTIONS, **ICONS}
 
@@ -153,3 +153,17 @@ def test_translations_name_every_field() -> None:
         return {prefix}
 
     assert keys(en) == keys(de)
+    assert set(de["selector"]["reason"]["options"]) == set(REASONS)
+
+
+async def test_options_new_template_keeps_a_running_switch(hass: HomeAssistant) -> None:
+    hass.states.async_set("input_boolean.outside", "on")
+    hass.states.async_set("input_boolean.other", "off")
+    entry = await setup_switch(hass, confirm="template", confirm_template=TEMPLATE, confirm_minutes=5)
+    await switch(hass, "turn_on")
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "confirm_template": "{{ is_state('input_boolean.other', 'on') }}"}
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "on"
