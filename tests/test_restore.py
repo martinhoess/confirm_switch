@@ -199,3 +199,22 @@ async def test_run_time_ended_and_template_true_stays_off(hass: HomeAssistant, h
     await _start_with_source(hass, hass_storage, stored, "on")
     assert hass.states.get(ENTITY).state == "off"
     assert reasons == ["expired"]
+
+
+async def test_deadline_passed_and_template_failing_at_start_stays_off(hass: HomeAssistant, hass_storage, reasons) -> None:
+    failing = "{{ states('input_number.level') | float > 5 }}"
+    stored = {**OFF, "state": "waiting", "confirm_until": _iso(-timedelta(minutes=1)), "template": failing,
+              "template_true": False}
+    await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
+    hass.states.async_set("input_number.level", "9")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"
+    assert reasons == ["not_confirmed"]
+
+
+async def test_store_keeps_template_value_until_it_renders(hass: HomeAssistant, hass_storage) -> None:
+    failing = "{{ states('input_number.level') | float > 5 }}"
+    stored = {**OFF, "state": "on", "ends_at": _iso(timedelta(minutes=15)), "template": failing, "template_true": True}
+    await _start(hass, hass_storage, stored, confirm="template", confirm_template=failing, confirm_minutes=5)
+    await switch(hass, "turn_off")
+    assert _stored(hass_storage, hass.config_entries.async_entries(DOMAIN)[0])["template_true"] is True

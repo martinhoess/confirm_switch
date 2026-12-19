@@ -97,6 +97,12 @@ nach dem Start mit dem vor dem Neustart gespeicherten verglichen werden, und nur
 - **THEN** vergleicht er das erste gültige Ergebnis mit dem gespeicherten Wert und geht ohne Aktion aus
 - **AND** Beleg: pytest `tests/test_restore.py`
 
+#### Scenario: Frist im Stillstand abgelaufen, Template erst später gültig
+- **WHEN** der Schalter wartete, die Frist im Stillstand endete und das Template beim Start einen Fehler wirft und erst
+  danach wahr ist
+- **THEN** geht er ohne Aktion aus und bleibt aus
+- **AND** Beleg: pytest `tests/test_restore.py`
+
 #### Scenario: Template im Stillstand falsch geworden
 - **WHEN** der Schalter an war, das Template vor dem Neustart wahr war und nach dem Start falsch ist
 - **THEN** geht er ohne Aktion aus

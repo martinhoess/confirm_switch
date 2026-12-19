@@ -24,7 +24,7 @@
 
 - [x] 4.1 Bestätigung per Auslöser, angemeldet nur in der Wartezeit, Frist mit Rücksprung ohne Aktion, Drücke in der Wartezeit ignoriert; belegt mit `tests/test_confirmation.py` (Szenarien „Bestätigung per Auslöser“, „Auslöser ohne Einschalten“, „Frist abgelaufen“, „Ausschalten beim Warten“, „Ausschalten nach der Bestätigung“, „Laufzeit ab Bestätigung“)
 - [x] 4.2 Bestätigung per Template mit Auswertung der Wechsel, Nachführen des Zustands ohne Aktion; belegt mit `tests/test_confirmation.py` (Szenarien „Bestätigung per Template“, „Template schon wahr“, „Von außen ausgeschaltet“, „Von außen eingeschaltet“)
-- [x] 4.3 Weiter warten nach einem Neustart mit Restfrist, Auslöser neu anmelden, Template nach dem Start mit dem gespeicherten Wert vergleichen, Wechsel während des Starts nicht zählen; belegt mit `tests/test_restore.py` (Szenarien „Neustart beim Warten“, „Auslöser nach dem Neustart“, „Quelle lädt erst beim Start“, „Template wirft beim Start noch einen Fehler“, „Template im Stillstand falsch geworden“)
+- [x] 4.3 Weiter warten nach einem Neustart mit Restfrist, Auslöser neu anmelden, Template nach dem Start mit dem gespeicherten Wert vergleichen, Wechsel während des Starts nicht zählen; belegt mit `tests/test_restore.py` (Szenarien „Neustart beim Warten“, „Auslöser nach dem Neustart“, „Quelle lädt erst beim Start“, „Template wirft beim Start noch einen Fehler“, „Frist im Stillstand abgelaufen, Template erst später gültig“, „Template im Stillstand falsch geworden“)
 
 ## 5. Doku und Abnahme
 

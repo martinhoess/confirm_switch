@@ -152,8 +152,7 @@ class ConfirmSwitch(SwitchEntity):
             await self._expired(now)
         if (
             not expired
-            and
-            self._state != STATE_WAITING
+            and self._state != STATE_WAITING
             and self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
             and None not in (self._stored_template_true, self._template_true)
             and self._template_true != self._stored_template_true
@@ -162,6 +161,7 @@ class ConfirmSwitch(SwitchEntity):
             await self._follow_template(bool(self._template_true))
         if self._state == STATE_WAITING:
             if self._confirm_until is None or self._confirm_until <= now:
+                expired = True
                 await self._not_confirmed()
             else:
                 await self._start_waiting()
@@ -169,6 +169,9 @@ class ConfirmSwitch(SwitchEntity):
                     await self._confirmed(None)
         elif self._state == STATE_ON and self._ends_at is not None:
             self._schedule_end()
+        if expired:
+            # switched because of the downtime: the old value must not switch it again once the template renders
+            self._stored_template_true = None
         if (
             self._opt.get(CONF_CONFIRM) == CONFIRM_TEMPLATE
             and self._template_true is not None
@@ -380,7 +383,8 @@ class ConfirmSwitch(SwitchEntity):
         self.async_write_ha_state()
         await self._store.async_save({
             "template": self._opt.get(CONF_CONFIRM_TEMPLATE),
-            "template_true": self._template_true,
+            # keeps the stored value while the template has not rendered since the start
+            "template_true": self._template_true if self._template_true is not None else self._stored_template_true,
             "state": self._state,
             "ends_at": self._ends_at.isoformat() if self._ends_at else None,
             "confirm_until": self._confirm_until.isoformat() if self._confirm_until else None,
